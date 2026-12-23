@@ -57,17 +57,24 @@ jobs:
 
       - name: Extract changed Edge Apps
         id: extract-changes
+        env:
+          # Passed via env (never interpolated into the script) so crafted
+          # file names cannot inject shell code.
+          CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
         run: |
-          # Get list of changed files
-          CHANGED_FILES="${{ steps.changed-files.outputs.all_changed_files }}"
-
           # Read CHANGED_FILES into an array
           read -ra FILES_ARRAY <<< "$CHANGED_FILES"
 
           # Function to add app to list if not already included
           add_app_if_valid() {
             local app="$1"
-            if [[ -n "$app" && "$app" != "helpers" ]]; then
+            # Only accept plain directory names; app names flow into later
+            # steps, matrix values and paths.
+            if [[ ! "$app" =~ ^[A-Za-z0-9._-]+$ ]]; then
+              echo "::warning::Skipping invalid Edge App directory name"
+              return
+            fi
+            if [[ "$app" != "helpers" ]]; then
               if [[ -d "edge-apps/$app" ]]; then
                 if [[ " $CHANGED_APPS " != *" $app "* ]]; then
                   CHANGED_APPS="$CHANGED_APPS $app"
@@ -94,8 +101,9 @@ jobs:
 
       - name: Check which apps have build systems
         id: build-system-check
+        env:
+          CHANGED_APPS: ${{ steps.extract-changes.outputs.changed-apps }}
         run: |
-          CHANGED_APPS="${{ steps.extract-changes.outputs.changed-apps }}"
           APPS_WITH_BUILD_SYSTEM=""
 
           # Read CHANGED_APPS into an array
@@ -119,8 +127,9 @@ jobs:
 
       - name: Check which apps don't have build systems
         id: no-build-system-check
+        env:
+          CHANGED_APPS: ${{ steps.extract-changes.outputs.changed-apps }}
         run: |
-          CHANGED_APPS="${{ steps.extract-changes.outputs.changed-apps }}"
           APPS_WITHOUT_BUILD_SYSTEM=""
 
           read -ra APPS_ARRAY <<< "$CHANGED_APPS"
@@ -276,12 +285,16 @@ jobs:
     if: always()
     steps:
       - name: Check if any apps were processed
+        env:
+          CHANGED_APPS: ${{ needs.detect-changes.outputs.changed-apps }}
+          APPS_WITH_BUILD_SYSTEM: ${{ needs.detect-changes.outputs.apps-with-build-system }}
+          APPS_WITHOUT_BUILD_SYSTEM: ${{ needs.detect-changes.outputs.apps-without-build-system }}
         run: |
-          if [[ "${{ needs.detect-changes.outputs.changed-apps }}" == "" ]]; then
+          if [[ -z "$CHANGED_APPS" ]]; then
             echo "No Edge Apps were changed."
           else
-            echo "Apps with build system: ${{ needs.detect-changes.outputs.apps-with-build-system }}"
-            echo "Apps without build system: ${{ needs.detect-changes.outputs.apps-without-build-system }}"
+            echo "Apps with build system: $APPS_WITH_BUILD_SYSTEM"
+            echo "Apps without build system: $APPS_WITHOUT_BUILD_SYSTEM"
           fi
 
       - name: Check for failures
