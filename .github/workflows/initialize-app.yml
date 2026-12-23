@@ -55,13 +55,13 @@ jobs:
 
     steps:
       - name: ⬇️ Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master
 
       - name: 🛠 Install Bun (React/Vue only)
         if: ${{ inputs.build_system == 'bun' }}
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.2.2
 
@@ -79,13 +79,13 @@ jobs:
           fi
 
       - name: 🛠 Create Edge App
-        uses: screenly/cli@master
+        uses: screenly/cli@b12710bd777cb3f0081a9b05cc3f625d7cac2789 # v26.11.0
         with:
           screenly_api_token: ${{ env.SCREENLY_API_TOKEN }}
           cli_commands: edge-app create --name="${{ env.APP_NAME }}" --in-place --path="${{ env.APP_PATH }}"
 
       - name: 🚀 Deploy Edge App
-        uses: screenly/cli@master
+        uses: screenly/cli@b12710bd777cb3f0081a9b05cc3f625d7cac2789 # v26.11.0
         with:
           screenly_api_token: ${{ env.SCREENLY_API_TOKEN }}
           cli_commands: edge-app deploy --path="${{ env.APP_PATH }}"
@@ -95,13 +95,13 @@ jobs:
           cat ${{ env.APP_PATH }}/${{ env.MANIFEST_FILE_NAME }}
 
       - name: 📄 Create Instance
-        uses: screenly/cli@master
+        uses: screenly/cli@b12710bd777cb3f0081a9b05cc3f625d7cac2789 # v26.11.0
         with:
           screenly_api_token: ${{ env.SCREENLY_API_TOKEN }}
           cli_commands: edge-app instance create --path="${{ env.APP_PATH }}" --name="${{ inputs.edge_app_title }}"
 
       - name: 🔄 Update Instance
-        uses: screenly/cli@master
+        uses: screenly/cli@b12710bd777cb3f0081a9b05cc3f625d7cac2789 # v26.11.0
         with:
           screenly_api_token: ${{ env.SCREENLY_API_TOKEN }}
           cli_commands: edge-app instance update --path="${{ env.APP_PATH }}"
